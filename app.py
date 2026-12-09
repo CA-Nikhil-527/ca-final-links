@@ -7,6 +7,7 @@ import subprocess
 import re
 import html
 import os
+import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -54,6 +55,11 @@ MTP_REMOTE_URL = ("https://raw.githubusercontent.com/"
 MTP_CACHE = os.path.join(os.path.expanduser("~"), ".ca_final_mtp_links.txt")
 
 DOWNLOAD_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "ICAI_CA_Final")
+
+# Remembers the last selected attempt and subject between launches
+SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ca_final_selection.json")
+DISPLAY_ONLY_ATTEMPTS = ["May 2027"]      # shown as a button even with no links
+FAINT_MIX = 0.6                            # how much a button fades when it has no link
 
 MONTHS = {"jan": "January", "feb": "February", "mar": "March", "apr": "April",
           "may": "May", "jun": "June", "jul": "July", "aug": "August",
@@ -464,6 +470,24 @@ def attempt_order(attempt):
     return int(year), list(MONTHS.values()).index(month)
 
 
+def load_selection():
+    """Returns the (attempt, subject) saved on the last run, or (None, None)."""
+    try:
+        with open(SETTINGS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        return data.get("attempt"), data.get("subject")
+    except (OSError, ValueError, AttributeError):
+        return None, None
+
+
+def save_selection(attempt, subject):
+    try:
+        with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+            json.dump({"attempt": attempt, "subject": subject}, f)
+    except OSError:
+        pass
+
+
 # ==================================================
 # 7. DOWNLOAD LOGIC
 # ==================================================
@@ -628,6 +652,16 @@ def mix(c1, c2, t):
     return tuple(int(round(a + (b - a) * t)) for a, b in zip(c1, c2))
 
 
+def fade_style(st, t=FAINT_MIX):
+    """Same button style, blended towards white (used when no link exists)."""
+    f = lambda c, k: "#%02x%02x%02x" % mix(hex_rgb(c), (255, 255, 255), k)
+    out = dict(st)
+    for key in ("top", "bottom", "border", "edge"):
+        out[key] = f(st[key], t)
+    out["text"] = f(st["text"], 0.5)
+    return out
+
+
 def rr_mask(size, box, radius):
     m = Image.new("L", size, 0)
     ImageDraw.Draw(m).rounded_rectangle([box[0], box[1], box[2] - 1, box[3] - 1],
@@ -639,9 +673,11 @@ BTN_PAD_X, BTN_PAD_T, BTN_PAD_B = 12, 2, 18      # room around a button for its 
 BTN_H = 42
 
 
-def make_button_image(w, h, kind, state):
+def make_button_image(w, h, kind, state, faint=False):
     """3D pill button (gradient, bright top edge, solid bottom edge, soft shadow)."""
     st = BTN_STYLES[kind]
+    if faint:
+        st = fade_style(st)
     S = SS
     padx, padt, padb = px(BTN_PAD_X), px(BTN_PAD_T), px(BTN_PAD_B)
     iw, ih = w + 2 * padx, h + padt + padb
@@ -651,6 +687,8 @@ def make_button_image(w, h, kind, state):
     hard = px(1) if pressed else px(4)
     soft_dy = px(3) if pressed else px(7)
     soft_a = {"normal": .28, "hover": .34, "pressed": .16}[state]
+    if faint:
+        soft_a *= 0.35
 
     def pill(offset, inset=0.0):
         x0, y0 = (padx + inset) * S, (padt + offset + inset) * S
@@ -796,6 +834,8 @@ class PillButton:
         self.pressed = False
         self.dy = px(3)
         self.imgs = app.button_photos(w, h, kind)
+        self.faint_imgs = app.button_photos(w, h, kind, faint=True)
+        self.faint, self.kind, self.type_name = False, kind, None
         st = BTN_STYLES[kind]
         self.item = self.cv.create_image(x - px(BTN_PAD_X), y - px(BTN_PAD_T), anchor="nw",
                                          image=self.imgs["normal"], tags=("ui", "btn"))
@@ -815,7 +855,19 @@ class PillButton:
             self.cv.tag_bind(self.item, ev, fn)
 
     def _show(self, state):
-        self.cv.itemconfig(self.item, image=self.imgs[state])
+        imgs = self.faint_imgs if self.faint else self.imgs
+        self.cv.itemconfig(self.item, image=imgs[state])
+
+    def set_faint(self, on):
+        """Fade the button when no link exists for the current attempt + subject."""
+        if on == self.faint:
+            return
+        self.faint = on
+        st = fade_style(BTN_STYLES[self.kind]) if on else BTN_STYLES[self.kind]
+        self.cv.itemconfig(self.text, fill=st["text"])
+        for it in self.icon:
+            self.cv.itemconfig(it, fill=st["text"])
+        self._show("normal")
 
     def _enter(self, _):
         self.cv.config(cursor="hand2")
@@ -978,7 +1030,7 @@ class App(tk.Tk):
 
         self.frameless = FRAMELESS and sys.platform == "win32"
         # window grows if new attempts need an extra row of buttons
-        extra_rows = max(0, -(-df["Attempt"].nunique() // SLICER_COLS) - 3)
+        extra_rows = max(0, -(-len(set(df["Attempt"]) | set(DISPLAY_ONLY_ATTEMPTS)) // SLICER_COLS) - 3)
         W, H = px(BASE_W), px(BASE_H + extra_rows * (SLICER_H + SLICER_GAP + 2))
         r = px(BASE_RADIUS) if self.frameless else 0
         self.W, self.H = W, H
@@ -1044,10 +1096,15 @@ class App(tk.Tk):
                         self.f_sub, inner_w, px(20), WHITE)
         y += px(10) + px(14)
 
-        attempts = sorted(unique_in_order(df["Attempt"]), key=attempt_order, reverse=True)
+        # May 2027 (and any other display-only attempt) is listed even without links
+        attempts = sorted(set(unique_in_order(df["Attempt"])) | set(DISPLAY_ONLY_ATTEMPTS),
+                          key=attempt_order, reverse=True)
         subjects = unique_in_order(df["Subject"])
-        self.attempt_var = tk.StringVar(value=attempts[0])
-        self.subject_var = tk.StringVar(value=subjects[0])
+        with_data = set(df["Attempt"])
+        saved_attempt, saved_subject = load_selection()
+        default_attempt = next(a for a in attempts if a in with_data)   # latest attempt that has links
+        self.attempt_var = tk.StringVar(value=saved_attempt if saved_attempt in attempts else default_attempt)
+        self.subject_var = tk.StringVar(value=saved_subject if saved_subject in subjects else subjects[0])
 
         # Attempt and subject selectors: 3D slicer buttons, matching CA Final BoS.
         attempt_items = [(f"{a.split()[0][:3]} {a[-2:]}", a)
@@ -1097,6 +1154,7 @@ class App(tk.Tk):
                 self.pill_buttons.append(
                     PillButton(self, int(round(bx)), by, int(round(bw)), px(BTN_H), label, kind,
                                lambda t=type_name: self.open_selected(t)))
+                self.pill_buttons[-1].type_name = type_name
                 cv.create_text(bx + bw / 2, by + px(BTN_H) + px(4) + px(9), anchor="n",
                                text=f"{self.counts.get(type_name, 0)} PDFs", fill=MUTED,
                                font=self.f_count, state="disabled")
@@ -1118,7 +1176,12 @@ class App(tk.Tk):
 
         close.bind("<Button-1>", lambda e: self.destroy())
 
-        
+        # remember the selection, and fade buttons that have no link for it
+        self.available = set(zip(df["Type"], df["Attempt"], df["Subject"]))
+        self.attempt_var.trace_add("write", self._on_selection)
+        self.subject_var.trace_add("write", self._on_selection)
+        self._on_selection()
+
         # drag the window by any empty area
         cv.bind("<ButtonPress-1>", self._drag_start, add="+")
         cv.bind("<B1-Motion>", self._drag_move, add="+")
@@ -1145,10 +1208,10 @@ class App(tk.Tk):
             cx += self.f_label.measure(ch) + px(1.3)
         return y + self.f_label.metrics("linespace")
 
-    def button_photos(self, w, h, kind):
-        key = (w, h, kind)
+    def button_photos(self, w, h, kind, faint=False):
+        key = (w, h, kind, faint)
         if key not in self._btn_cache:
-            self._btn_cache[key] = {s_: ImageTk.PhotoImage(make_button_image(w, h, kind, s_))
+            self._btn_cache[key] = {s_: ImageTk.PhotoImage(make_button_image(w, h, kind, s_, faint))
                                     for s_ in ("normal", "hover", "pressed")}
         return self._btn_cache[key]
 
@@ -1184,6 +1247,13 @@ class App(tk.Tk):
     def _drag_move(self, e):
         if self.frameless and self._dragging:
             self.geometry(f"+{e.x_root - self._dx}+{e.y_root - self._dy}")
+
+    # ---------- Selection: save it + fade buttons with no link ----------
+    def _on_selection(self, *_):
+        attempt, subject = self.attempt_var.get(), self.subject_var.get()
+        save_selection(attempt, subject)
+        for b in self.pill_buttons:
+            b.set_faint((b.type_name, attempt, subject) not in self.available)
 
     # ---------- Open the selected PDF ----------
     def open_selected(self, type_name):
