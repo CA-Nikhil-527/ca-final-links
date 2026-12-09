@@ -9,3 +9,29 @@
 # Lines starting with # are ignored. To add a link, write it on a new line WITHOUT the #.
 # Example:
 # May 2027 | MTP1 Questions | FR | https://boslive.icai.org/mock_test_paper/FILE_NAME.pdf
+
+# ---- TEST LINKS: delete everything below after testing ----
+May 2027 | MTP1 Questions | FR | https://resource.cdn.icai.org/92183bos-aps5087-final-p1.pdf
+May 2027 | MTP1 Answers | FR | https://resource.cdn.icai.org/92183bos-aps5087-final-p1.pdf
+May 2027 | MTP2 Questions | FR | https://resource.cdn.icai.org/92183bos-aps5087-final-p1.pdf
+May 2027 | MTP2 Answers | FR | https://resource.cdn.icai.org/92183bos-aps5087-final-p1.pdf
+May 2027 | MTP1 Questions | AFM | https://resource.cdn.icai.org/92184bos-aps5087-final-p2.pdf
+May 2027 | MTP1 Answers | AFM | https://resource.cdn.icai.org/92184bos-aps5087-final-p2.pdf
+May 2027 | MTP2 Questions | AFM | https://resource.cdn.icai.org/92184bos-aps5087-final-p2.pdf
+May 2027 | MTP2 Answers | AFM | https://resource.cdn.icai.org/92184bos-aps5087-final-p2.pdf
+May 2027 | MTP1 Questions | Audit | https://resource.cdn.icai.org/92185bos-aps5087-final-p3.pdf
+May 2027 | MTP1 Answers | Audit | https://resource.cdn.icai.org/92185bos-aps5087-final-p3.pdf
+May 2027 | MTP2 Questions | Audit | https://resource.cdn.icai.org/92185bos-aps5087-final-p3.pdf
+May 2027 | MTP2 Answers | Audit | https://resource.cdn.icai.org/92185bos-aps5087-final-p3.pdf
+May 2027 | MTP1 Questions | DT | https://resource.cdn.icai.org/92186bos-aps5087-final-p4.pdf
+May 2027 | MTP1 Answers | DT | https://resource.cdn.icai.org/92186bos-aps5087-final-p4.pdf
+May 2027 | MTP2 Questions | DT | https://resource.cdn.icai.org/92186bos-aps5087-final-p4.pdf
+May 2027 | MTP2 Answers | DT | https://resource.cdn.icai.org/92186bos-aps5087-final-p4.pdf
+May 2027 | MTP1 Questions | IDT | https://resource.cdn.icai.org/92187bos-aps5087-final-p5a.pdf
+May 2027 | MTP1 Answers | IDT | https://resource.cdn.icai.org/92187bos-aps5087-final-p5a.pdf
+May 2027 | MTP2 Questions | IDT | https://resource.cdn.icai.org/92187bos-aps5087-final-p5a.pdf
+May 2027 | MTP2 Answers | IDT | https://resource.cdn.icai.org/92187bos-aps5087-final-p5a.pdf
+May 2027 | MTP1 Questions | IBS | https://resource.cdn.icai.org/92189bos-aps5087-final-p6.pdf
+May 2027 | MTP1 Answers | IBS | https://resource.cdn.icai.org/92189bos-aps5087-final-p6.pdf
+May 2027 | MTP2 Questions | IBS | https://resource.cdn.icai.org/92189bos-aps5087-final-p6.pdf
+May 2027 | MTP2 Answers | IBS | https://resource.cdn.icai.org/92189bos-aps5087-final-p6.pdf
