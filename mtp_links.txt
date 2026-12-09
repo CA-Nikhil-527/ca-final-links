@@ -9,3 +9,4 @@
 # To add a link, write it on a new line WITHOUT the #
 #          One link per line:  Attempt | Type | Subject | Link
 #Example:  May 2027 | MTP1 Questions | FR | https://boslive.icai.org/mock_test_paper/FILE_NAME.pdf
+May 2027 | MTP1 Questions | FR | https://resource.cdn.icai.org/84798skill-wise-weightage.pdf
