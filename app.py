@@ -1070,7 +1070,7 @@ class App(tk.Tk):
 
 
         # >>>>>>>>>>>>>>>>>  SIGNATURE <<<<<<<<<<<<<<<<<
-        cv.create_text(pad, H - px(21), anchor="sw", text="Copyright ©2026-27 Nikhil Paithankar 8208512177",
+        cv.create_text(pad, H - px(21), anchor="sw", text="Copyright ©2026-27 Nikhil Paithankar",
                        fill=TXT, font=("Segoe UI", 9, "italic"), state="disabled")
 
         # >>>>>>>>>>>>>>>>>  SOURCE LINE (bottom centre of the white panel) <<<<<<<<<<<<<<<<<
