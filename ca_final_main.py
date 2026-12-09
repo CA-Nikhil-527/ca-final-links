@@ -822,8 +822,8 @@ class App(tk.Tk):
                                                              self.subject_var.get()))
 
         # button labels: "0. May 27", "1. Nov 26", ...  and  "1. FR", "2. AFM", ...
-        attempt_items = [(f"{i}. {a.split()[0][:3]} {a[-2:]}", a)
-                         for i, a in enumerate(ATTEMPTS)]
+        attempt_items = [(f"{a.split()[0][:3]} {a[-2:]}", a)
+                         for a in ATTEMPTS]
         subject_items = [(f"{i}. {SUBJECT_SHORT[s]}", s)
                          for i, s in enumerate(SUBJECTS, 1)]
 
