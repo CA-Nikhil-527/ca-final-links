@@ -1,0 +1,11 @@
+# Extra MTP links for CA Final Study Material
+# One link per line:  Attempt | Type | Subject | Link
+#
+# Attempt : May 2027, November 2027 ...
+# Type    : MTP1 Questions, MTP1 Answers, MTP2 Questions, MTP2 Answers
+# Subject : FR, AFM, Audit, DT, IDT, IBS
+# Link    : full https link from icai.org
+#
+# Lines starting with # are ignored. To add a link, write it on a new line WITHOUT the #.
+# Example:
+# May 2027 | MTP1 Questions | FR | https://boslive.icai.org/mock_test_paper/FILE_NAME.pdf
