@@ -770,10 +770,18 @@ class App(tk.Tk):
         self.misc_count = cv.create_text(bx + bw / 2, cy + px(75), font=self.f_count,
                                          fill=MUTED, state="disabled")
 
+    def file_subject(self, name):
+        """Subject number from the name: "1." to "5." = FR to IDT, anything else = 6 (IBS)."""
+        start = name.lstrip().split(".", 1)[0].strip()
+        has_dot = "." in name
+        return int(start) if has_dot and start in ("1", "2", "3", "4", "5") else 6
+
     def other_files(self):
+        wanted = SUBJECTS.index(self.subject.get()) + 1
         try:
             with os.scandir(OTHER_DIR) as it:
-                return sorted((f.name for f in it if f.is_file() and f.name.lower() != "desktop.ini"),
+                return sorted((f.name for f in it if f.is_file() and f.name.lower() != "desktop.ini"
+                              and self.file_subject(f.name) == wanted),
                               key=str.lower)
         except OSError:
             return []
