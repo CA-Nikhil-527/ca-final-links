@@ -765,7 +765,7 @@ class App(tk.Tk):
         cv.tag_bind(field, "<Leave>", lambda e: cv.config(cursor=""))
         button = PillButton(self, int(bx), y, int(bw), "Open", "a", self.open_misc)
         button.set("saved", False)                         # dark green
-        self.misc_count = cv.create_text(bx + bw / 2, cy + px(75), font=self.f_count,
+        self.misc_count = cv.create_text(bx + bw / 2, cy + px(81), font=self.f_count,
                                          fill=MUTED, state="disabled")
 
     def file_subject(self, name):
