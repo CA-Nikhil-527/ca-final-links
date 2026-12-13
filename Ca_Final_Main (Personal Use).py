@@ -730,12 +730,10 @@ class App(tk.Tk):
     # ---------- Miscellaneous: files in the "Other Files" sub-folder ----------
     def misc_card(self, cx, cy, cw, ch):
         cv = self.canvas
-        cv.create_text(cx + px(14), cy + ch / 2, text="Miscellaneous", anchor="w",
-                       font=self.f_row, fill=HEAD_BLUE, state="disabled")
         ax = cx + px(178)
         bw = (cx + cw - px(14) - ax - px(10)) / 2          # same size as the buttons above
         bx = ax + bw + px(10)                              # same place as "Answers"
-        x, y, h = cx + px(140), cy + px(12), px(BTN_H)
+        x, y, h = cx + px(14), cy + px(12), px(BTN_H)          # list fills the title space
         w = int(bx - px(10) - x)
         box = Image.new("RGBA", (w * SS, h * SS))
         ImageDraw.Draw(box).rounded_rectangle([0, 0, w * SS - 1, h * SS - 1], px(10) * SS,
@@ -790,7 +788,7 @@ class App(tk.Tk):
         files = self.other_files()
         if self.misc_name not in files:
             self.misc_name = ""
-        shown = self.misc_name or "Select file"
+        shown = self.misc_name or "Select a Miscellaneous File"
         if self.f_slicer.measure(shown) > self.misc_width:
             while shown and self.f_slicer.measure(shown + "...") > self.misc_width:
                 shown = shown[:-1]
