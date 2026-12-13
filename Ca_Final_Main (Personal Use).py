@@ -1,4 +1,4 @@
-# CA FINAL STUDY MATERIAL - master file (GitHub). Embedded links below; extra links go in mtp.links.
+# CA FINAL STUDY MATERIAL - master file (GitHub). Embedded links below; extra links go in mtp_links.txt.
 import os, sys, json, threading, webbrowser, urllib.request
 from collections import Counter
 import tkinter as tk
@@ -867,5 +867,5 @@ def launch_application(extra_links="", ready=None):
 
 
 if __name__ == "__main__":
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mtp.links")
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mtp_links.txt")
     launch_application(open(p, encoding="utf-8-sig").read() if os.path.exists(p) else "")
