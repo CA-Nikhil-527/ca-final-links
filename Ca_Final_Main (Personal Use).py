@@ -792,14 +792,61 @@ class App(tk.Tk):
         elif not url:
             messagebox.showinfo("Not available", f"{name[:-4]}\nis not available yet.", parent=self)
         elif not down:
-            webbrowser.open(url)
+            self.open_link(url)
         elif url not in self.busy:
-            if have and not messagebox.askyesno(
-                    "Replace file?", f"{name}\nis already in the folder.\n\nWARNING: replacing it will "
-                    "overwrite your changes (notes, highlights).\n\nDo you want to replace it?",
-                    icon="warning", default="no", parent=self):
+            if have and not self.ask_replace(name):
                 return
             self.download(url, path)
+
+    def open_link(self, url):
+        try:
+            os.startfile("microsoft-edge:" + url)        # official links open in Edge
+        except OSError:
+            webbrowser.open(url)
+
+    def ask_replace(self, name):
+        """True only if Replace is chosen. Enter / Esc keep the file."""
+        d, answer = tk.Toplevel(self), []
+        d.withdraw()
+        d.title("Replace file?")
+        d.configure(bg="#ffffff", padx=px(24), pady=px(18))
+        d.resizable(False, False)
+        d.transient(self)
+
+        def label(text, size, colour, weight="normal"):
+            tk.Label(d, text=text, bg="#ffffff", fg=colour, wraplength=px(320),
+                     font=("Segoe UI", -px(size), weight)).pack(pady=px(3))
+
+        def done(replace):
+            answer.append(replace)
+            d.destroy()
+
+        def button(text, bg, fg, replace):
+            b = tk.Button(d, text=text, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
+                          relief="flat", bd=0, cursor="hand2", font=("Segoe UI", -px(14), "bold"),
+                          highlightthickness=px(2), highlightbackground="#ffffff",
+                          highlightcolor="#f5b301", command=lambda: done(replace))
+            b.pack(fill="x", pady=(px(8), 0), ipady=px(5))
+            b.bind("<Return>", lambda e: done(replace))
+            return b
+
+        label("\u26a0", 40, "#d97706")
+        label("Replace this file?", 19, "#1e3a8a", "bold")
+        label(name, 14, "#111111", "bold")
+        label("It is already in your folder. Replacing it will overwrite your notes and highlights.",
+              13, "#5b6678")
+        keep = button("Keep my file", "#1e3a8a", "#ffffff", False)
+        button("Replace", "#fee2e2", "#b91c1c", True)
+        d.bind("<Escape>", lambda e: done(False))
+        d.update_idletasks()
+        d.geometry(f"+{self.winfo_x() + (self.winfo_width() - d.winfo_reqwidth()) // 2}"
+                   f"+{self.winfo_y() + (self.winfo_height() - d.winfo_reqheight()) // 2}")
+        d.deiconify()
+        d.wait_visibility()
+        d.grab_set()
+        keep.focus_force()                              # default choice
+        self.wait_window(d)
+        return answer == [True]
 
     def download(self, url, path):
         self.busy.add(url)
