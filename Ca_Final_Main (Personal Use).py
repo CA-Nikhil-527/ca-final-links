@@ -794,8 +794,12 @@ class App(tk.Tk):
         elif not down:
             self.open_link(url)
         elif url not in self.busy:
-            if have and not self.ask_replace(name):
-                return
+            if have:
+                choice = self.ask_replace(name)
+                if choice == "view":
+                    self.mode.set("View")
+                if choice != "replace":
+                    return
             self.download(url, path)
 
     def open_link(self, url):
@@ -805,7 +809,7 @@ class App(tk.Tk):
             webbrowser.open(url)
 
     def ask_replace(self, name):
-        """True only if Replace is chosen. Enter / Esc keep the file."""
+        """Returns "replace", "view" or None (Esc / closed). Default: switch to View."""
         d, answer = tk.Toplevel(self), []
         d.withdraw()
         d.title("Replace file?")
@@ -817,17 +821,17 @@ class App(tk.Tk):
             tk.Label(d, text=text, bg="#ffffff", fg=colour, wraplength=px(320),
                      font=("Segoe UI", -px(size), weight)).pack(pady=px(3))
 
-        def done(replace):
-            answer.append(replace)
+        def done(choice):
+            answer.append(choice)
             d.destroy()
 
-        def button(text, bg, fg, replace):
+        def button(text, bg, fg, choice):
             b = tk.Button(d, text=text, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
                           relief="flat", bd=0, cursor="hand2", font=("Segoe UI", -px(14), "bold"),
                           highlightthickness=px(2), highlightbackground="#ffffff",
-                          highlightcolor="#f5b301", command=lambda: done(replace))
+                          highlightcolor="#f5b301", command=lambda: done(choice))
             b.pack(fill="x", pady=(px(8), 0), ipady=px(5))
-            b.bind("<Return>", lambda e: done(replace))
+            b.bind("<Return>", lambda e: done(choice))
             return b
 
         label("\u26a0", 40, "#d97706")
@@ -835,18 +839,18 @@ class App(tk.Tk):
         label(name, 14, "#111111", "bold")
         label("It is already in your folder. Replacing it will overwrite your notes and highlights.",
               13, "#5b6678")
-        keep = button("Keep my file", "#1e3a8a", "#ffffff", False)
-        button("Replace", "#fee2e2", "#b91c1c", True)
-        d.bind("<Escape>", lambda e: done(False))
+        view = button("Switch to View mode", "#1e3a8a", "#ffffff", "view")
+        button("Replace", "#fee2e2", "#b91c1c", "replace")
+        d.bind("<Escape>", lambda e: done(None))
         d.update_idletasks()
         d.geometry(f"+{self.winfo_x() + (self.winfo_width() - d.winfo_reqwidth()) // 2}"
                    f"+{self.winfo_y() + (self.winfo_height() - d.winfo_reqheight()) // 2}")
         d.deiconify()
         d.wait_visibility()
         d.grab_set()
-        keep.focus_force()                              # default choice
+        view.focus_force()                              # default choice
         self.wait_window(d)
-        return answer == [True]
+        return answer[0] if answer else None
 
     def download(self, url, path):
         self.busy.add(url)
