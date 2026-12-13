@@ -733,7 +733,7 @@ class App(tk.Tk):
         ax = cx + px(178)
         bw = (cx + cw - px(14) - ax - px(10)) / 2          # same size as the buttons above
         bx = ax + bw + px(10)                              # same place as "Answers"
-        x, y, h = cx + px(14), cy + px(12), px(BTN_H)          # list fills the title space
+        x, y, h = cx + px(14), cy + (ch - px(BTN_H)) // 2, px(BTN_H)          # list fills the title space
         w = int(bx - px(10) - x)
         box = Image.new("RGBA", (w * SS, h * SS))
         ImageDraw.Draw(box).rounded_rectangle([0, 0, w * SS - 1, h * SS - 1], px(10) * SS,
