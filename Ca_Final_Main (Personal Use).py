@@ -7,6 +7,7 @@ from tkinter import messagebox
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageTk
 
 LOCAL_DIR = r"G:\My Drive\Automated - CA Final May 27 Solved Papers"
+OTHER_DIR = os.path.join(LOCAL_DIR, "Other Files")          # Miscellaneous drop-down
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ca_final_bos.json")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36"}
 
@@ -660,7 +661,7 @@ class App(tk.Tk):
         self.f_count, self.f_foot = F("Segoe UI", 11), F("Segoe UI", 12, "i")
 
         card_x = SW + px(24)
-        rects = [(card_x, px(64 + i * 106.4), W - card_x - px(24), px(94)) for i in range(4)]
+        rects = [(card_x, px(54 + i * 104), W - card_x - px(24), px(94)) for i in range(5)]   # 5th = Miscellaneous
         self.bg = ImageTk.PhotoImage(make_background(W, H, px(20) if frameless else 0, SW, rects), master=self)
         cv.create_image(0, 0, anchor="nw", image=self.bg)
 
@@ -675,7 +676,6 @@ class App(tk.Tk):
         for i, line in enumerate(wrap_lines(self.f_sub, APP["subtitle"], inner)):
             text(pad, px(126 + i * 20), line, self.f_sub, WHITE)
         text(pad, px(552), APP["signature"], self.f_foot, WHITE)
-        text((SW + W) / 2, px(552), "Source: ICAI (icai.org / boslive.icai.org)", self.f_foot, MUTED, "center")
 
         try:
             with open(SETTINGS_FILE, encoding="utf-8") as f:
@@ -708,6 +708,8 @@ class App(tk.Tk):
                 self.buttons.append((b, type_name, label))
                 text(bx + bw / 2, cy + px(75), f"{COUNTS.get(type_name, 0)} PDFs", self.f_count, MUTED, "center")
 
+        self.misc_card(*rects[4])
+
         for v in (self.attempt, self.subject, self.mode):
             v.trace_add("write", lambda *a: self.changed())
         self.refresh()
@@ -724,6 +726,81 @@ class App(tk.Tk):
         self.deiconify()
         if frameless:
             self.after(50, self.taskbar)
+
+    # ---------- Miscellaneous: files in the "Other Files" sub-folder ----------
+    def misc_card(self, cx, cy, cw, ch):
+        cv = self.canvas
+        cv.create_text(cx + px(14), cy + ch / 2, text="Miscellaneous", anchor="w",
+                       font=self.f_row, fill=HEAD_BLUE, state="disabled")
+        ax = cx + px(178)
+        bw = (cx + cw - px(14) - ax - px(10)) / 2          # same size as the buttons above
+        bx = ax + bw + px(10)                              # same place as "Answers"
+        x, y, h = cx + px(140), cy + px(12), px(BTN_H)
+        w = int(bx - px(10) - x)
+        box = Image.new("RGBA", (w * SS, h * SS))
+        ImageDraw.Draw(box).rounded_rectangle([0, 0, w * SS - 1, h * SS - 1], px(10) * SS,
+                                              fill=WHITE, outline="#A9B8DA", width=max(1, px(1)) * SS)
+        self.misc_img = ImageTk.PhotoImage(box.resize((w, h), RESAMPLE), master=self)
+        field = cv.create_image(x, y, anchor="nw", image=self.misc_img, tags=("ui",))
+        self.misc_text = cv.create_text(x + px(12), y + h / 2, anchor="w", font=self.f_slicer,
+                                        fill=SLICER_STYLES["off"]["text"], state="disabled")
+        cv.create_text(x + w - px(14), y + h / 2, text="\u25bc", font=self.f_count,
+                       fill=SLICER_STYLES["off"]["text"], state="disabled")
+        self.misc_name, self.misc_width = "", w - px(38)
+        self.misc_menu = tk.Menu(self, tearoff=0, font=self.f_slicer)
+
+        def open_list(_event):
+            menu = self.misc_menu
+            menu.delete(0, "end")
+            files = self.update_misc()                     # read the folder at this moment
+            for name in files:
+                menu.add_command(label=name, command=lambda n=name: self.pick_misc(n))
+            if not files:
+                menu.add_command(label="No files in Other Files", state="disabled")
+            try:
+                menu.tk_popup(self.winfo_rootx() + int(x), self.winfo_rooty() + int(y) + h)
+            finally:
+                menu.grab_release()
+
+        cv.tag_bind(field, "<ButtonRelease-1>", open_list)
+        cv.tag_bind(field, "<Enter>", lambda e: cv.config(cursor="hand2"))
+        cv.tag_bind(field, "<Leave>", lambda e: cv.config(cursor=""))
+        button = PillButton(self, int(bx), y, int(bw), "Open", "a", self.open_misc)
+        button.set("saved", False)                         # dark green
+        self.misc_count = cv.create_text(bx + bw / 2, cy + px(75), font=self.f_count,
+                                         fill=MUTED, state="disabled")
+
+    def other_files(self):
+        try:
+            with os.scandir(OTHER_DIR) as it:
+                return sorted((f.name for f in it if f.is_file() and f.name.lower() != "desktop.ini"),
+                              key=str.lower)
+        except OSError:
+            return []
+
+    def update_misc(self):
+        files = self.other_files()
+        if self.misc_name not in files:
+            self.misc_name = ""
+        shown = self.misc_name or "Select file"
+        if self.f_slicer.measure(shown) > self.misc_width:
+            while shown and self.f_slicer.measure(shown + "...") > self.misc_width:
+                shown = shown[:-1]
+            shown += "..."
+        self.canvas.itemconfig(self.misc_text, text=shown)
+        self.canvas.itemconfig(self.misc_count, text=f"{len(files)} files")
+        return files
+
+    def pick_misc(self, name):
+        self.misc_name = name
+        self.update_misc()
+
+    def open_misc(self):
+        self.update_misc()
+        if self.misc_name:
+            self.open_file(os.path.join(OTHER_DIR, self.misc_name))
+        else:
+            messagebox.showinfo("Miscellaneous", "Select a file from the list first.", parent=self)
 
     def toggle(self, x, y, w, h):
         def pill(pw, ph, fill, line):
@@ -780,6 +857,7 @@ class App(tk.Tk):
             state = "saved" if name.lower() in self.saved else "normal" if url else "missing"
             b.label = ("Download RTP" if down else "Open RTP") if type_name == "RTP" else label
             b.set(state, down)
+        self.update_misc()
 
     def clicked(self, type_name):
         self.refresh()
