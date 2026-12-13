@@ -1,5 +1,5 @@
 # CA FINAL STUDY MATERIAL - master file (GitHub). Embedded links below; extra links go in mtp_links.txt.
-import os, sys, json, threading, webbrowser, urllib.request
+import os, sys, json, time, threading, webbrowser, urllib.request
 from collections import Counter
 import tkinter as tk
 import tkinter.font as tkfont
@@ -805,7 +805,18 @@ class App(tk.Tk):
         self.busy.add(url)
         self.config(cursor="watch")
         self.canvas.config(cursor="watch")
-        result = []
+        result, start = [], time.time()
+        if not hasattr(self, "toast_box"):
+            self.toast_box = tk.Label(self, bg="#1f2937", fg="#ffffff", font=self.f_btn, padx=px(16), pady=px(8))
+            self.hide_job = None
+        if self.hide_job:
+            self.after_cancel(self.hide_job)
+            self.hide_job = None
+
+        def toast(text):
+            self.toast_box.config(text=text)
+            self.toast_box.place(x=(px(SIDE_W) + px(BASE_W)) // 2, y=px(520), anchor="center")
+            self.toast_box.lift()
 
         def work():
             try:
@@ -816,13 +827,18 @@ class App(tk.Tk):
                 result.append(e)
 
         def poll():
+            took = f"{time.time() - start:.1f} s"
             if not result:
+                toast(f"Downloading... {took}")
                 return self.after(100, poll)
             self.busy.discard(url)
             if not self.busy:
                 self.config(cursor="")
                 self.canvas.config(cursor="")
             self.refresh()
+            if not self.busy:
+                toast("Download failed" if result[0] else f"Saved in {took}")
+                self.hide_job = self.after(2500, self.toast_box.place_forget)
             if result[0]:
                 messagebox.showerror("Download failed", str(result[0]), parent=self)
 
