@@ -6,7 +6,8 @@ import tkinter.font as tkfont
 from tkinter import messagebox
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageTk
 
-LOCAL_DIR = r"G:\My Drive\Automated - CA Final May 27 Solved Papers"
+LOCAL_DIR = r"C:\Users\paith\My Drive (paithankar1729@gmail.com)\Automated - CA Final May 27 Solved Papers" #Change the folder path here
+
 OTHER_DIR = os.path.join(LOCAL_DIR, "Other Files")          # Miscellaneous drop-down
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".ca_final_bos.json")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36"}
